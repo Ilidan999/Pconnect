@@ -1,0 +1,18 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net10.0-windows</TargetFramework>
+    <OutputType>Exe</OutputType>
+    <UseWPF>true</UseWPF>
+    <UseWindowsForms>true</UseWindowsForms>
+    <RootNamespace>Pconnect</RootNamespace>
+    <StartupObject>Pconnect.Program</StartupObject>
+  </PropertyGroup>
+  <ItemGroup>
+    <Page Include="../../src/MainWindow.xaml;../../src/SettingsWindow.xaml;../../src/NoticeWindow.xaml;../../src/Theme.xaml;../../src/SettingsTheme.xaml" Link="%(Filename)%(Extension)" />
+    <Compile Include="../../src/MainWindow.xaml.cs;../../src/SettingsWindow.xaml.cs;../../src/NoticeWindow.xaml.cs" Link="%(Filename)%(Extension)" />
+    <Compile Include="../../src/NetworkMetrics.cs;../../src/TrayRenderer.cs;../../src/Appearance.cs;../../src/Services.cs;../../src/Config.cs;../../src/ProfileDraft.cs;../../src/ConnectionSession.cs;../../src/PublicIpCheck.cs" Link="%(Filename)%(Extension)" />
+    <EmbeddedResource Include="../../assets/Pconnect.png" LogicalName="Pconnect.Assets.Pconnect.png"/>
+    <EmbeddedResource Include="../../src/Flags/de.png" LogicalName="Pconnect.Flags.de.png"/>
+    <EmbeddedResource Include="../../src/Flags/ru.png" LogicalName="Pconnect.Flags.ru.png"/>
+  </ItemGroup>
+</Project>

@@ -3,6 +3,10 @@ Pconnect.exe
 dist/
 src/bin/
 src/obj/
+tests/bin/
+tests/obj/
+tests/UiChecks/bin/
+tests/UiChecks/obj/
 
 # Звуки генерируются программой при первом запуске
 sounds/

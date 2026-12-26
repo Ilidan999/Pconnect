@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.ComponentModel;
 using System.Diagnostics;
 using System.IO;
 using System.Linq;
@@ -10,13 +11,31 @@ using Microsoft.Win32;
 
 namespace Pconnect;
 
-public class Profile
+public class Profile : INotifyPropertyChanged
 {
-    public string name { get; set; } = "";
+    string profileName = "";
+    public string name
+    {
+        get => profileName;
+        set
+        {
+            value ??= "";
+            if (value == profileName) return;
+            profileName = value;
+            PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(name)));
+        }
+    }
+
+    public event PropertyChangedEventHandler PropertyChanged;
     public string connect { get; set; } = "";
     public string disconnect { get; set; } = "";
     public string adapter { get; set; } = "";
     public string clientPath { get; set; } = "";
+    public bool useDefaultKeywords { get; set; }
+    public static readonly string[] DefaultKeywords = {
+        "zapret", "winws", "goodbyedpi", "spoofdpi", "byedpi", "nfqws", "tpws",
+        "dpi_bypass", "dpi-bypass", "ciadpi", "zaborona", "anticenz", "greentunnel"
+    };
     public bool fixRouting { get; set; }
     public List<string> interferingServices { get; set; } = new();
     public List<string> interferingProcesses { get; set; } = new();
@@ -28,6 +47,10 @@ public class AppConfig
     public string defaultProfile { get; set; } = "";
     public string updateRepo { get; set; } = "";
     public List<Profile> profiles { get; set; } = new();
+
+    [JsonIgnore]
+    public Profile SelectedProfile =>
+        profiles.FirstOrDefault(p => p.name == defaultProfile) ?? profiles.FirstOrDefault();
 }
 
 public static class ConfigStore
@@ -35,9 +58,42 @@ public static class ConfigStore
     public static string AppDir => AppContext.BaseDirectory;
     // Настройки хранятся в профиле пользователя (%AppData%), а не рядом с exe:
     // это работает и в Program Files, и для каждого пользователя отдельно.
-    public static string AppDataDir => Path.Combine(
+    public static string AppDataDir { get; internal set; } = Path.Combine(
         Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "Pconnect");
     public static string ConfigPath => Path.Combine(AppDataDir, "config.json");
+    static string SessionPath => Path.Combine(AppDataDir, "active-adapter.json");
+
+    // Keep only the identity of the last tunnel. Commands always come from the user's profiles.
+    sealed record AdapterIdentity(string Name, string Adapter);
+
+    public static Profile PreviousSession(AppConfig config)
+    {
+        try
+        {
+            if (!File.Exists(SessionPath)) return null;
+            var last = JsonSerializer.Deserialize<AdapterIdentity>(File.ReadAllText(SessionPath));
+            if (string.IsNullOrWhiteSpace(last?.Adapter)) return null;
+            return config.profiles.FirstOrDefault(p => p.name == last.Name &&
+                string.Equals(p.adapter, last.Adapter, StringComparison.OrdinalIgnoreCase))
+                ?? new Profile { name = last.Name, adapter = last.Adapter };
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or JsonException)
+        {
+            return null;
+        }
+    }
+
+    public static void RememberSession(Profile profile)
+    {
+        try { WriteJson(SessionPath, new AdapterIdentity(profile.name, profile.adapter)); }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { Debug.WriteLine(ex); }
+    }
+
+    public static void ForgetSession()
+    {
+        try { File.Delete(SessionPath); }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { Debug.WriteLine(ex); }
+    }
 
     public static AppConfig Load()
     {
@@ -46,7 +102,7 @@ public static class ConfigStore
             if (File.Exists(ConfigPath))
             {
                 var txt = File.ReadAllText(ConfigPath);
-                return JsonSerializer.Deserialize<AppConfig>(txt) ?? new AppConfig();
+                return ReadLocalConfig(txt);
             }
         }
         catch { }
@@ -58,7 +114,7 @@ public static class ConfigStore
             if (File.Exists(legacy))
             {
                 var txt = File.ReadAllText(legacy);
-                return JsonSerializer.Deserialize<AppConfig>(txt) ?? new AppConfig();
+                return ReadLocalConfig(txt);
             }
         }
         catch { }
@@ -66,15 +122,72 @@ public static class ConfigStore
         return new AppConfig();
     }
 
+    static AppConfig ReadLocalConfig(string text)
+    {
+        var config = JsonSerializer.Deserialize<AppConfig>(text) ?? new AppConfig();
+        config.profiles ??= new();
+        config.profiles.RemoveAll(p => p == null);
+        foreach (var profile in config.profiles)
+        {
+            profile.clientPath ??= "";
+            profile.connect ??= "";
+            profile.disconnect ??= "";
+            profile.adapter = profile.adapter?.Trim() ?? "";
+            profile.interferingServices ??= new();
+            profile.interferingProcesses ??= new();
+            profile.interferingKeywords ??= new();
+        }
+        return config;
+    }
+
     public static void Save(AppConfig cfg)
     {
+        try { SaveChecked(cfg); }
+        catch { }
+    }
+
+    public static void SaveChecked(AppConfig cfg) => WriteJson(ConfigPath, cfg);
+
+    static void WriteJson<T>(string path, T data)
+    {
+        Directory.CreateDirectory(AppDataDir);
+        var opt = new JsonSerializerOptions { WriteIndented = true };
+        var temp = Path.Combine(AppDataDir, Guid.NewGuid().ToString("N") + ".tmp");
         try
         {
-            Directory.CreateDirectory(AppDataDir);
-            var opt = new JsonSerializerOptions { WriteIndented = true };
-            File.WriteAllText(ConfigPath, JsonSerializer.Serialize(cfg, opt));
+            File.WriteAllText(temp, JsonSerializer.Serialize(data, opt));
+            File.Move(temp, path, overwrite: true);
         }
-        catch { }
+        finally { if (File.Exists(temp)) File.Delete(temp); }
+    }
+
+    // Imported files supply metadata, never local executable paths, shell commands,
+    // service/process names, routing changes or the update feed.
+    public static AppConfig ReadPortableProfiles(string json, string localUpdateRepo)
+    {
+        var input = JsonSerializer.Deserialize<AppConfig>(json);
+        if (input?.profiles == null || input.profiles.Count == 0 || input.profiles.Count > 100)
+            throw new InvalidDataException();
+        var output = new AppConfig { updateRepo = localUpdateRepo ?? "" };
+        var names = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        foreach (var source in input.profiles)
+        {
+            var name = source?.name?.Trim();
+            if (string.IsNullOrWhiteSpace(name) || name.Length > 80 || name.Any(char.IsControl) || !names.Add(name))
+                throw new InvalidDataException();
+            var known = source.connect == "happ://connect" && source.disconnect == "happ://disconnect";
+            var adapter = source.adapter?.Trim() ?? "";
+            if (adapter.Length > 128 || adapter.Any(char.IsControl)) throw new InvalidDataException();
+            output.profiles.Add(new Profile {
+                name = name, adapter = adapter,
+                connect = known ? "happ://connect" : "",
+                disconnect = known ? "happ://disconnect" : ""
+            });
+        }
+        output.defaultProfile = output.profiles.FirstOrDefault(p =>
+            string.Equals(p.name, input.defaultProfile?.Trim(), StringComparison.OrdinalIgnoreCase))?.name
+            ?? output.profiles[0].name;
+        return output;
     }
 
     // Автоподбор пути к VPN-клиенту: по обработчику протокола happ:// в реестре,
@@ -123,7 +236,7 @@ public static class ConfigStore
 
     // Автоподбор имени VPN-адаптера: по названию (happ/xray/wireguard/...) или по типу Tunnel,
     // исключая системные интерфейсы Windows (Teredo, 6to4, IP-HTTPS, isatap, Microsoft...).
-    public static string DetectAdapterName()
+    public static string DetectAdapterName(ISet<string> previouslyUp = null)
     {
         var specific = new[] { "happ", "xray", "wireguard", "openvpn", "wintun", "tap-windows", "nordlynx", "vpn" };
         var exclude = new[]
@@ -132,6 +245,7 @@ public static class ConfigStore
             "platform interface", "loopback", "bluetooth", "wi-fi", "directaccess", "debug"
         };
         var all = NetworkInterface.GetAllNetworkInterfaces()
+            .Where(n => previouslyUp == null || (n.OperationalStatus == OperationalStatus.Up && !previouslyUp.Contains(n.Id)))
             .Where(n => !exclude.Any(x => n.Name.IndexOf(x, StringComparison.OrdinalIgnoreCase) >= 0))
             .ToList();
 
@@ -141,76 +255,9 @@ public static class ConfigStore
         var tunnel = all.Where(n => n.NetworkInterfaceType == NetworkInterfaceType.Tunnel).ToList();
         var cands = named.Count > 0 ? named : tunnel;
         if (cands.Count == 0) return "";
+        if (previouslyUp != null && cands.Count != 1) return "";
 
         var up = cands.FirstOrDefault(n => n.OperationalStatus == OperationalStatus.Up) ?? cands[0];
         return up.Name;
-    }
-}
-
-// ---------- автозапуск с Windows ----------
-// Через Планировщик задач с «выполнять с наивысшими правами»: программа запускается
-// при входе в систему с правами администратора БЕЗ запроса UAC.
-// (реестр Run так не умеет — для программы с requireAdministrator он не срабатывает.)
-static class Autostart
-{
-    const string TaskName = "Pconnect";
-
-    static void RunPowerShell(string script)
-    {
-        try
-        {
-            using var p = Process.Start(new ProcessStartInfo("powershell.exe", "-NoProfile -Command \"" + script + "\"")
-            { CreateNoWindow = true, UseShellExecute = false });
-            p?.WaitForExit(10000);
-        }
-        catch { }
-    }
-
-    static void DeleteRunKey()
-    {
-        try
-        {
-            using var key = Registry.CurrentUser.OpenSubKey(@"Software\Microsoft\Windows\CurrentVersion\Run", true);
-            key?.DeleteValue("Pconnect", false);
-        }
-        catch { }
-    }
-
-    public static bool IsEnabled()
-    {
-        try
-        {
-            using var p = Process.Start(new ProcessStartInfo("schtasks.exe", "/Query /TN \"" + TaskName + "\"")
-            { CreateNoWindow = true, UseShellExecute = false });
-            if (p == null) return false;
-            p.WaitForExit(3000);
-            return p.ExitCode == 0;
-        }
-        catch { return false; }
-    }
-
-    public static void SetEnabled(bool enabled)
-    {
-        try
-        {
-            DeleteRunKey(); // убрать старый способ, если остался
-            if (enabled)
-            {
-                var exe = Environment.ProcessPath;
-                if (string.IsNullOrEmpty(exe)) return;
-                exe = exe.Replace("'", "''");
-                var script = "$exe='" + exe + "';" +
-                    "$a=New-ScheduledTaskAction -Execute $exe -Argument '--autostart';" +
-                    "$t=New-ScheduledTaskTrigger -AtLogOn;" +
-                    "$p=New-ScheduledTaskPrincipal -UserId $env:USERNAME -LogonType Interactive -RunLevel Highest;" +
-                    "Register-ScheduledTask -TaskName '" + TaskName + "' -Action $a -Trigger $t -Principal $p -Force";
-                RunPowerShell(script);
-            }
-            else
-            {
-                RunPowerShell("Unregister-ScheduledTask -TaskName '" + TaskName + "' -Confirm:$false -ErrorAction SilentlyContinue");
-            }
-        }
-        catch { }
     }
 }

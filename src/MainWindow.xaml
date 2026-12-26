@@ -1,203 +1,229 @@
 <Window x:Class="Pconnect.MainWindow"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-        Title="Pconnect" Width="500" Height="720"
-        WindowStyle="None" AllowsTransparency="True" Background="Transparent"
-        WindowStartupLocation="CenterScreen" ResizeMode="NoResize">
+        xmlns:local="clr-namespace:Pconnect"
+        Title="Pconnect" Width="462" SizeToContent="Height" TextOptions.TextFormattingMode="Display"
+        WindowStyle="None" AllowsTransparency="True" Background="Transparent" Foreground="#F6F5FD"
+        WindowStartupLocation="CenterScreen" ResizeMode="NoResize" UseLayoutRounding="True"
+        FontFamily="Segoe UI" FontSize="13">
   <Window.Resources>
-    <Style x:Key="PillButton" TargetType="Button">
-      <Setter Property="Cursor" Value="Hand"/>
-      <Setter Property="BorderThickness" Value="0"/>
-      <Setter Property="Foreground" Value="White"/>
-      <Setter Property="FontWeight" Value="Bold"/>
-      <Setter Property="Template">
-        <Setter.Value>
-          <ControlTemplate TargetType="Button">
-            <Border CornerRadius="28" Background="{TemplateBinding Background}">
-              <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
-            </Border>
-          </ControlTemplate>
-        </Setter.Value>
-      </Setter>
-      <Style.Triggers>
-        <Trigger Property="IsMouseOver" Value="True">
-          <Setter Property="Opacity" Value="0.9"/>
-        </Trigger>
-        <Trigger Property="IsPressed" Value="True">
-          <Setter Property="Opacity" Value="0.76"/>
-        </Trigger>
-      </Style.Triggers>
-    </Style>
-    <Style x:Key="GhostButton" TargetType="Button">
-      <Setter Property="Cursor" Value="Hand"/>
-      <Setter Property="Background" Value="#1E2029"/>
-      <Setter Property="BorderBrush" Value="#2E3245"/>
-      <Setter Property="BorderThickness" Value="1"/>
-      <Setter Property="Foreground" Value="#D6DAE6"/>
-      <Setter Property="Template">
-        <Setter.Value>
-          <ControlTemplate TargetType="Button">
-            <Border CornerRadius="17" Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="{TemplateBinding BorderThickness}">
-              <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
-            </Border>
-          </ControlTemplate>
-        </Setter.Value>
-      </Setter>
-      <Style.Triggers>
-        <Trigger Property="IsMouseOver" Value="True">
-          <Setter Property="Background" Value="#262A38"/>
-          <Setter Property="BorderBrush" Value="#3D4259"/>
-        </Trigger>
-      </Style.Triggers>
-    </Style>
-    <Style x:Key="WinButton" TargetType="Button">
-      <Setter Property="Cursor" Value="Hand"/>
-      <Setter Property="BorderThickness" Value="0"/>
-      <Setter Property="Width" Value="30"/>
-      <Setter Property="Height" Value="26"/>
-      <Setter Property="FontSize" Value="11"/>
-      <Setter Property="Foreground" Value="#8B91A5"/>
-      <Setter Property="Background" Value="#00FFFFFF"/>
-      <Setter Property="Template">
-        <Setter.Value>
-          <ControlTemplate TargetType="Button">
-            <Border CornerRadius="12" Background="{TemplateBinding Background}">
-              <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
-            </Border>
-          </ControlTemplate>
-        </Setter.Value>
-      </Setter>
-      <Style.Triggers>
-        <Trigger Property="IsMouseOver" Value="True">
-          <Setter Property="Background" Value="#262A38"/>
-        </Trigger>
-      </Style.Triggers>
-    </Style>
-    <Style x:Key="CloseButton" TargetType="Button">
-      <Setter Property="Cursor" Value="Hand"/>
-      <Setter Property="BorderThickness" Value="0"/>
-      <Setter Property="Width" Value="30"/>
-      <Setter Property="Height" Value="26"/>
-      <Setter Property="FontSize" Value="11"/>
-      <Setter Property="Foreground" Value="#8B91A5"/>
-      <Setter Property="Background" Value="#00FFFFFF"/>
-      <Setter Property="Template">
-        <Setter.Value>
-          <ControlTemplate TargetType="Button">
-            <Border CornerRadius="12" Background="{TemplateBinding Background}">
-              <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
-            </Border>
-          </ControlTemplate>
-        </Setter.Value>
-      </Setter>
-      <Style.Triggers>
-        <Trigger Property="IsMouseOver" Value="True">
-          <Setter Property="Background" Value="#EF4444"/>
-          <Setter Property="Foreground" Value="White"/>
-        </Trigger>
-      </Style.Triggers>
-    </Style>
+    <ResourceDictionary>
+      <ResourceDictionary.MergedDictionaries>
+        <ResourceDictionary Source="Theme.xaml"/>
+      </ResourceDictionary.MergedDictionaries>
+      <Style x:Key="Power" TargetType="Button">
+        <Setter Property="Cursor" Value="Hand"/>
+        <Setter Property="Foreground" Value="{DynamicResource PowerInk}"/>
+        <Setter Property="Template">
+          <Setter.Value>
+            <ControlTemplate TargetType="Button">
+              <Grid x:Name="Face" RenderTransformOrigin=".5,.5">
+                <Ellipse Fill="#EC181724" Stroke="{DynamicResource PowerEdge}" StrokeThickness="1.25"/>
+                <Ellipse Margin="7" Fill="{DynamicResource PowerFill}" Stroke="#85FFFFFF" StrokeThickness="1.2"/>
+                <Ellipse Margin="9" StrokeThickness=".8" Stroke="#42FFFFFF"/>
+                <Ellipse x:Name="Overlay" Margin="8" Fill="White" Opacity="0"/>
+                <ContentPresenter VerticalAlignment="Center" HorizontalAlignment="Center"/>
+              </Grid>
+              <ControlTemplate.Triggers>
+                <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="Overlay" Property="Opacity" Value=".13"/></Trigger>
+                <Trigger Property="IsKeyboardFocused" Value="True"><Setter TargetName="Face" Property="Effect"><Setter.Value><DropShadowEffect BlurRadius="15" ShadowDepth="0" Color="#E4DFFF" Opacity=".7"/></Setter.Value></Setter></Trigger>
+                <Trigger Property="IsPressed" Value="True"><Setter TargetName="Face" Property="RenderTransform"><Setter.Value><ScaleTransform ScaleX=".955" ScaleY=".955"/></Setter.Value></Setter></Trigger>
+                <Trigger Property="IsEnabled" Value="False"><Setter TargetName="Face" Property="Opacity" Value=".68"/></Trigger>
+              </ControlTemplate.Triggers>
+            </ControlTemplate>
+          </Setter.Value>
+        </Setter>
+      </Style>
+    </ResourceDictionary>
   </Window.Resources>
-  <Grid Margin="16">
-    <Border CornerRadius="26" Background="#000000">
-      <Border.Effect>
-        <DropShadowEffect BlurRadius="16" ShadowDepth="3" Opacity="0.5" Color="#000000"/>
-      </Border.Effect>
-    </Border>
-    <Border x:Name="Surface" CornerRadius="26" BorderThickness="1" BorderBrush="#2A2D3D">
-      <Border.Background>
-        <LinearGradientBrush StartPoint="0,0" EndPoint="0,1">
-          <GradientStop Color="#1B1D29" Offset="0"/>
-          <GradientStop Color="#10121B" Offset="1"/>
-        </LinearGradientBrush>
-      </Border.Background>
-      <Grid>
-        <Grid.RowDefinitions>
-          <RowDefinition Height="Auto"/>
-          <RowDefinition Height="Auto"/>
-          <RowDefinition Height="Auto"/>
-          <RowDefinition Height="Auto"/>
-          <RowDefinition x:Name="SpacerRow" Height="0.2*"/>
-          <RowDefinition Height="Auto"/>
-          <RowDefinition x:Name="LogRow" Height="*" MinHeight="70"/>
-        </Grid.RowDefinitions>
-
-        <StackPanel Grid.Row="0" Margin="0,24,0,18">
-          <Image x:Name="Logo" Width="64" Height="64" HorizontalAlignment="Center"/>
-          <TextBlock Text="Pconnect" FontSize="24" FontWeight="Bold" Foreground="#F4F5F9" HorizontalAlignment="Center" Margin="0,14,0,0"/>
-          <TextBlock x:Name="SubText" Text="Универсальный помощник VPN" FontSize="13" Foreground="#8B91A5" HorizontalAlignment="Center" Margin="0,4,0,0"/>
+  <Border x:Name="Surface" Background="{StaticResource CanvasBrush}" CornerRadius="23" Margin="7"
+          BorderThickness="1" BorderBrush="#34374B">
+    <Grid>
+      <Grid.RowDefinitions>
+        <RowDefinition Height="Auto"/>
+        <RowDefinition Height="*"/>
+      </Grid.RowDefinitions>
+      <Grid Margin="18,12,12,4" Height="36">
+        <StackPanel Orientation="Horizontal" HorizontalAlignment="Left">
+          <Image x:Name="Logo" Width="38" Height="38" Margin="-5,-1,3,-1" RenderOptions.BitmapScalingMode="HighQuality"/>
+          <TextBlock Text="Pconnect" FontSize="18" FontWeight="SemiBold" VerticalAlignment="Center"/>
         </StackPanel>
-
-        <Border Grid.Row="1" Margin="16,0,16,0" CornerRadius="22" Background="#232634" BorderBrush="#2E3245" BorderThickness="1">
-          <StackPanel Margin="24,22,24,22">
-            <StackPanel Orientation="Horizontal">
-              <Ellipse x:Name="Dot" Width="18" Height="18" VerticalAlignment="Center" Fill="#6B7280"/>
-              <TextBlock x:Name="StatusText" Text="Не подключено" FontSize="18" FontWeight="Bold" Foreground="#F4F5F9" Margin="13,0,0,0" VerticalAlignment="Center"/>
-            </StackPanel>
-            <StackPanel Orientation="Horizontal" Margin="0,14,0,0">
-              <Border x:Name="FlagBorder" CornerRadius="3" BorderBrush="#3A3F54" BorderThickness="1" Margin="0,0,10,0" Visibility="Collapsed">
-                <Image x:Name="FlagImg" Width="28" Height="20" Stretch="Uniform"/>
-              </Border>
-              <TextBlock x:Name="CountryText" Text="" FontSize="16" FontWeight="SemiBold" Foreground="#F4F5F9" VerticalAlignment="Center"/>
-            </StackPanel>
-            <TextBlock x:Name="IpText" Text="Ваш IP: —" FontSize="13" Foreground="#8B91A5" Margin="0,5,0,0"/>
-            <TextBlock x:Name="TimerText" Text="" FontSize="13" Foreground="#8B91A5" Margin="0,5,0,0"/>
-            <Button x:Name="PowerBtn" Content="Включить VPN" Style="{StaticResource PillButton}" Height="56" Margin="0,20,0,0" FontSize="16" Background="#22C55E"/>
-            <ProgressBar x:Name="Prog" Height="5" Margin="0,14,0,0" IsIndeterminate="True" Visibility="Collapsed" Foreground="#8B5CF6" Background="#2A2D3D"/>
-          </StackPanel>
-        </Border>
-
-        <TextBlock x:Name="HintText" Grid.Row="2" Text="После подключения просто откройте любой браузер" FontSize="12" Foreground="#8B91A5" HorizontalAlignment="Center" Margin="0,14,0,0"/>
-
-        <StackPanel Grid.Row="3" Orientation="Horizontal" HorizontalAlignment="Center" Margin="0,16,0,0">
-          <Button x:Name="HappBtn" Content="Открыть VPN" Style="{StaticResource GhostButton}" Width="140" Height="44" FontSize="13"/>
-          <Button x:Name="IpBtn" Content="Проверить IP" Style="{StaticResource GhostButton}" Width="140" Height="44" FontSize="13" Margin="12,0,0,0"/>
-          <Button x:Name="LogBtn" Content="Журнал ▾" Style="{StaticResource GhostButton}" Width="140" Height="44" FontSize="13" Margin="12,0,0,0"/>
-        </StackPanel>
-
-        <GridSplitter x:Name="LogSplitter" Grid.Row="5" Height="8" HorizontalAlignment="Stretch" VerticalAlignment="Center"
-                      ResizeDirection="Rows" ResizeBehavior="PreviousAndNext" Background="Transparent" Cursor="SizeNS"/>
-
-        <Border x:Name="LogCard" Grid.Row="6" Margin="16,4,16,12" CornerRadius="14" Background="#171922" BorderBrush="#2E3245" BorderThickness="1">
-          <Grid>
-            <Grid.RowDefinitions>
-              <RowDefinition Height="Auto"/>
-              <RowDefinition Height="*"/>
-            </Grid.RowDefinitions>
-            <Grid Margin="12,10,12,8">
-              <Grid.ColumnDefinitions>
-                <ColumnDefinition Width="*"/>
-                <ColumnDefinition Width="Auto"/>
-              </Grid.ColumnDefinitions>
-              <StackPanel Orientation="Horizontal">
-                <Ellipse Width="10" Height="10" Fill="#FF5F57" Margin="0,0,6,0"/>
-                <Ellipse Width="10" Height="10" Fill="#FEBC2E" Margin="0,0,6,0"/>
-                <Ellipse Width="10" Height="10" Fill="#28C840" Margin="0,0,10,0"/>
-                <TextBlock x:Name="LogCaption" Text="Журнал" FontSize="11" Foreground="#8B91A5" VerticalAlignment="Center"/>
-              </StackPanel>
-              <StackPanel Grid.Column="1" Orientation="Horizontal">
-                <Button x:Name="CopyLogBtn" Content="Копировать" FontSize="11" Foreground="#8B91A5" Background="#00FFFFFF" BorderThickness="0" Cursor="Hand" VerticalAlignment="Center" Margin="0,0,14,0"/>
-                <Button x:Name="ClearLogBtn" Content="Очистить" FontSize="11" Foreground="#8B91A5" Background="#00FFFFFF" BorderThickness="0" Cursor="Hand" VerticalAlignment="Center"/>
-              </StackPanel>
-            </Grid>
-            <RichTextBox x:Name="LogBox" Grid.Row="1" IsReadOnly="True" BorderThickness="0" Background="Transparent" Foreground="#B8C0CC" FontFamily="Consolas" FontSize="11" VerticalScrollBarVisibility="Auto" Margin="12,0,12,10" Padding="0">
-              <RichTextBox.ContextMenu>
-                <ContextMenu>
-                  <MenuItem x:Name="CtxCopy" Header="Копировать" Click="CtxCopy_Click"/>
-                  <MenuItem x:Name="CtxSelectAll" Header="Выделить всё" Click="CtxSelectAll_Click"/>
-                </ContextMenu>
-              </RichTextBox.ContextMenu>
-              <FlowDocument PagePadding="0"/>
-            </RichTextBox>
-          </Grid>
-        </Border>
-
-        <StackPanel Grid.Row="0" Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Top" Margin="0,8,10,0">
-          <Button x:Name="SettingsBtn" Content="&#xE713;" FontFamily="Segoe MDL2 Assets" ToolTip="Настройки" Style="{StaticResource WinButton}"/>
-          <Button x:Name="MinBtn" Content="&#xE921;" FontFamily="Segoe MDL2 Assets" ToolTip="Свернуть" Style="{StaticResource WinButton}"/>
-          <Button x:Name="CloseBtn" Content="&#xE8BB;" FontFamily="Segoe MDL2 Assets" ToolTip="Закрыть" Style="{StaticResource CloseButton}" Margin="2,0,0,0"/>
+        <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
+          <Button x:Name="CompactBtn" Style="{StaticResource IconButton}" Content="&#xE740;"/>
+          <Button x:Name="SettingsBtn" Style="{StaticResource IconButton}" Content="&#xE713;" FontSize="17"/>
+          <Border Width="1" Height="16" Background="{StaticResource BorderBrush}" Margin="7,0"/>
+          <Button x:Name="MinBtn" Style="{StaticResource IconButton}" Content="&#xE921;" FontSize="12"/>
+          <Button x:Name="CloseBtn" Style="{StaticResource IconButton}" Content="&#xE8BB;" FontSize="12"/>
         </StackPanel>
       </Grid>
-    </Border>
-  </Grid>
+
+      <ScrollViewer Grid.Row="1" HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto" Focusable="False">
+        <StackPanel>
+          <Grid x:Name="Hero" Margin="0,0,0,18">
+            <Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+            <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
+            <local:ConnectionArt x:Name="Waves" Grid.ColumnSpan="2" Height="210" Tint="{DynamicResource PowerColor}" IsHitTestVisible="False"/>
+            <Viewbox x:Name="PowerHost" Width="148" Height="148" Grid.ColumnSpan="2" HorizontalAlignment="Center" VerticalAlignment="Center">
+              <Grid Width="148" Height="148">
+                <Button x:Name="PowerBtn" Style="{StaticResource Power}">
+                  <StackPanel HorizontalAlignment="Center">
+                    <Path x:Name="PowerGlyph" Data="M 24,3 L 24,22 M 12,9 A 20,20 0 1 0 36,9"
+                          Stroke="{DynamicResource PowerInk}" StrokeThickness="3.6" StrokeStartLineCap="Round" StrokeEndLineCap="Round"
+                          Width="48" Height="48" HorizontalAlignment="Center" Margin="0,1,0,6"/>
+                    <TextBlock x:Name="PowerCaption" Width="116" TextAlignment="Center" FontSize="13" FontWeight="SemiBold" HorizontalAlignment="Center"/>
+                  </StackPanel>
+                </Button>
+                <Button x:Name="RetryRestoreBtn" Style="{StaticResource Power}" Visibility="Collapsed">
+                  <StackPanel>
+                    <TextBlock Text="&#xE72C;" FontSize="36" FontFamily="Segoe MDL2 Assets" HorizontalAlignment="Center" Margin="0,0,0,8"/>
+                    <TextBlock x:Name="RetryText" Width="116" TextAlignment="Center" FontSize="13" FontWeight="SemiBold" HorizontalAlignment="Center"/>
+                  </StackPanel>
+                </Button>
+                <Path x:Name="Prog" Data="M74,1 A73,73 0 0 1 147,74" IsHitTestVisible="False" StrokeThickness="3"
+                      Stroke="White" StrokeStartLineCap="Round" StrokeEndLineCap="Round" RenderTransformOrigin=".5,.5" Visibility="Collapsed">
+                  <Path.RenderTransform><RotateTransform/></Path.RenderTransform>
+                </Path>
+              </Grid>
+            </Viewbox>
+            <StackPanel x:Name="StatusBlock" Grid.Row="1" Grid.ColumnSpan="2" HorizontalAlignment="Center" VerticalAlignment="Center">
+              <StackPanel Orientation="Horizontal" HorizontalAlignment="Center">
+                <Ellipse x:Name="Dot" Width="8" Height="8" VerticalAlignment="Center" Fill="#989AAD" Margin="0,3,9,0"/>
+                <TextBlock x:Name="StatusText" FontSize="21" FontWeight="SemiBold" Text="Не подключено"/>
+              </StackPanel>
+              <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" Margin="0,5,0,0">
+                <TextBlock x:Name="SubText" MaxWidth="190" TextTrimming="CharacterEllipsis" Foreground="#B4B5CB" VerticalAlignment="Center"/>
+                <TextBlock x:Name="TimerSeparator" Text="·" Foreground="#B4B5CB" Margin="9,0" Visibility="Collapsed"/>
+                <TextBlock x:Name="TimerText" FontFamily="Consolas" Foreground="#B4B5CB" FontSize="14" VerticalAlignment="Center"/>
+              </StackPanel>
+            </StackPanel>
+          </Grid>
+          <StackPanel Margin="22,0,22,20">
+            <Border x:Name="Alert" Visibility="Collapsed" Background="#2A231C" CornerRadius="10" Padding="12,9" Margin="0,0,0,12">
+              <DockPanel>
+                <TextBlock DockPanel.Dock="Left" Text="&#xE946;" Style="{StaticResource Icon}" Foreground="#FFCA80" Margin="0,0,9,0"/>
+                <TextBlock x:Name="ConnectionDetail" TextWrapping="Wrap" Foreground="#FFCE92"/>
+              </DockPanel>
+            </Border>
+            <Border Style="{StaticResource Card}">
+              <Grid Height="64" Margin="13,0,10,0">
+                <Grid.ColumnDefinitions>
+                  <ColumnDefinition Width="Auto"/><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/>
+                </Grid.ColumnDefinitions>
+                <Border Width="36" Height="36" CornerRadius="11" Background="{DynamicResource AccentTint}" IsHitTestVisible="False">
+                  <Path HorizontalAlignment="Center" VerticalAlignment="Center" Stroke="{DynamicResource AccentText}" StrokeThickness="1.55"
+                        StrokeLineJoin="Round" StrokeStartLineCap="Round" StrokeEndLineCap="Round"
+                        Data="M1,6 L11,1 21,6 11,11 Z M1,11 L11,16 21,11 M1,16 L11,21 21,16"/>
+                </Border>
+                <ComboBox Grid.Column="1" x:Name="QuickProfile" AutomationProperties.Name="{Binding Tag, RelativeSource={RelativeSource Self}}" Style="{StaticResource ProfilePicker}" Height="54"
+                          Background="Transparent" BorderBrush="Transparent" FontSize="15" FontWeight="SemiBold"/>
+                <Button Grid.Column="1" x:Name="FirstProfileBtn" Style="{StaticResource Action}" Margin="8,0" Visibility="Collapsed"/>
+                <StackPanel x:Name="ManageTools" Grid.Column="2" Orientation="Horizontal">
+                  <Border Width="1" Height="23" Background="{StaticResource BorderBrush}" Margin="4,0,7,0"/>
+                  <Button x:Name="ManageBtn" Style="{StaticResource IconButton}" Content="&#xE70F;"/>
+                </StackPanel>
+              </Grid>
+            </Border>
+
+            <Border Style="{StaticResource Card}" Margin="0,10,0,0" Padding="13,12">
+              <StackPanel>
+                <Grid>
+                  <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="Auto"/><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/>
+                  </Grid.ColumnDefinitions>
+                  <Border Width="36" Height="36" CornerRadius="11" Background="#282B3D" VerticalAlignment="Center">
+                    <Grid>
+                      <TextBlock x:Name="Globe" Text="&#xE774;" FontFamily="Segoe MDL2 Assets" Foreground="#BDC2DC" FontSize="18" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                      <Border x:Name="FlagBorder" Width="24" Height="17" Visibility="Collapsed">
+                        <Image x:Name="FlagImg" Stretch="Uniform" RenderOptions.BitmapScalingMode="HighQuality"/>
+                      </Border>
+                    </Grid>
+                  </Border>
+                  <StackPanel Grid.Column="1" Margin="13,0,4,0" VerticalAlignment="Center">
+                    <TextBlock x:Name="CountryText" Style="{StaticResource Caption}" TextTrimming="CharacterEllipsis" TextWrapping="NoWrap"/>
+                    <TextBlock x:Name="IpText" FontWeight="SemiBold" FontSize="15" TextWrapping="Wrap" Margin="0,2,0,0"/>
+                  </StackPanel>
+                  <StackPanel Grid.Column="2" Orientation="Horizontal">
+                    <Button x:Name="HideIpBtn" Style="{StaticResource IconButton}" Content="&#xE7B3;"/>
+                    <Button x:Name="CopyIpBtn" Style="{StaticResource IconButton}" Content="&#xE8C8;"/>
+                    <Button x:Name="IpBtn" Style="{StaticResource IconButton}" Content="&#xE72C;"/>
+                  </StackPanel>
+                </Grid>
+                <TextBlock x:Name="HintText" Style="{StaticResource Caption}" Margin="49,5,8,0" Visibility="Collapsed"/>
+                <StackPanel x:Name="Metrics" Visibility="Collapsed">
+                  <Border Height="1" Background="{StaticResource BorderBrush}" Margin="2,13"/>
+                  <UniformGrid Columns="3">
+                    <StackPanel HorizontalAlignment="Center">
+                      <StackPanel Orientation="Horizontal" HorizontalAlignment="Center">
+                        <TextBlock Text="&#xE74B;" Style="{StaticResource Icon}" FontSize="12" Foreground="#65E2C2" Margin="0,0,6,0"/>
+                        <TextBlock x:Name="RxLabel" Style="{StaticResource Caption}"/>
+                      </StackPanel>
+                      <TextBlock x:Name="RxText" Text="—" FontWeight="SemiBold" Margin="0,4,0,0" HorizontalAlignment="Center"/>
+                    </StackPanel>
+                    <StackPanel HorizontalAlignment="Center">
+                      <StackPanel Orientation="Horizontal" HorizontalAlignment="Center">
+                        <TextBlock Text="&#xE74A;" Style="{StaticResource Icon}" FontSize="12" Foreground="{DynamicResource AccentText}" Margin="0,0,6,0"/>
+                        <TextBlock x:Name="TxLabel" Style="{StaticResource Caption}"/>
+                      </StackPanel>
+                      <TextBlock x:Name="TxText" Text="—" FontWeight="SemiBold" Margin="0,4,0,0" HorizontalAlignment="Center"/>
+                    </StackPanel>
+                    <StackPanel HorizontalAlignment="Center">
+                      <StackPanel Orientation="Horizontal" HorizontalAlignment="Center">
+                        <Path Data="M0,7 H3 L5,1 8,12 10,7 H14" Stroke="#84B9FF" StrokeThickness="1.3" StrokeLineJoin="Round" VerticalAlignment="Center" Margin="0,0,6,0"/>
+                        <TextBlock x:Name="PingLabel" Style="{StaticResource Caption}"/>
+                      </StackPanel>
+                      <TextBlock x:Name="PingText" Text="—" FontWeight="SemiBold" Margin="0,4,0,0" HorizontalAlignment="Center"/>
+                    </StackPanel>
+                  </UniformGrid>
+                </StackPanel>
+              </StackPanel>
+            </Border>
+            <UniformGrid Columns="2" Margin="0,14,0,0">
+              <Button x:Name="HappBtn" Style="{StaticResource Action}" Height="42" Margin="0,0,5,0" Background="#1B1D2B">
+                <StackPanel Orientation="Horizontal">
+                  <TextBlock Style="{StaticResource Icon}" Text="&#xE8A7;" Foreground="{DynamicResource AccentText}" Margin="0,0,9,0"/>
+                  <TextBlock x:Name="HappLabel"/>
+                </StackPanel>
+              </Button>
+              <Button x:Name="LogBtn" Style="{StaticResource Action}" Height="42" Margin="5,0,0,0" Background="#1B1D2B">
+                <StackPanel Orientation="Horizontal">
+                  <TextBlock Style="{StaticResource Icon}" Text="&#xE9D5;" Foreground="{DynamicResource AccentText}" Margin="0,0,9,0"/>
+                  <TextBlock x:Name="LogLabel"/>
+                  <TextBlock x:Name="LogChevron" Style="{StaticResource Icon}" Margin="9,0,0,0" FontSize="10"/>
+                </StackPanel>
+              </Button>
+            </UniformGrid>
+            <Border x:Name="LogCard" Style="{StaticResource Card}" Background="#141622" Margin="0,12,0,0" Visibility="Collapsed">
+              <Grid Margin="13,8,13,6">
+                <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
+                <DockPanel>
+                  <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
+                    <Button x:Name="CopyLogBtn" Style="{StaticResource IconButton}" Content="&#xE8C8;"/>
+                    <Button x:Name="ClearLogBtn" Style="{StaticResource IconButton}" Content="&#xE74D;"/>
+                  </StackPanel>
+                  <TextBlock x:Name="LogCaption" VerticalAlignment="Center" FontWeight="SemiBold"/>
+                </DockPanel>
+                <RichTextBox x:Name="LogBox" Grid.Row="1" IsReadOnly="True" BorderThickness="0" Background="Transparent"
+                             Foreground="#CBD0E3" FontFamily="Consolas" FontSize="12" VerticalScrollBarVisibility="Auto" Padding="0,6,0,0">
+                  <RichTextBox.ContextMenu>
+                    <ContextMenu>
+                      <MenuItem x:Name="CtxCopy" Click="CtxCopy_Click"/>
+                      <MenuItem x:Name="CtxSelectAll" Click="CtxSelectAll_Click"/>
+                    </ContextMenu>
+                  </RichTextBox.ContextMenu>
+                  <FlowDocument PagePadding="0"/>
+                </RichTextBox>
+                <Thumb x:Name="LogGrip" Grid.Row="2" Height="10" Cursor="SizeNS">
+                  <Thumb.Template>
+                    <ControlTemplate TargetType="Thumb">
+                      <Grid Background="Transparent"><Border Width="36" Height="3" CornerRadius="2" Background="#474A5E"/></Grid>
+                    </ControlTemplate>
+                  </Thumb.Template>
+                </Thumb>
+              </Grid>
+            </Border>
+          </StackPanel>
+        </StackPanel>
+      </ScrollViewer>
+    </Grid>
+  </Border>
 </Window>

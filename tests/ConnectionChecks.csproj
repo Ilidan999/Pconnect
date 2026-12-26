@@ -1,0 +1,17 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net10.0-windows</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Remove="UiChecks/**/*.cs" />
+    <Compile Include="../src/Config.cs" Link="Config.cs" />
+    <Compile Include="../src/ProfileDraft.cs" Link="ProfileDraft.cs" />
+    <Compile Include="../src/ConnectionSession.cs" Link="ConnectionSession.cs" />
+    <Compile Include="../src/PublicIpCheck.cs" Link="PublicIpCheck.cs" />
+    <Compile Include="../src/PowerShell.cs" Link="PowerShell.cs" />
+    <None Include="../src/Interference.ps1" Link="Interference.ps1" CopyToOutputDirectory="PreserveNewest" />
+    <None Update="RecoveryMocks.ps1" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+</Project>

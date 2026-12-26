@@ -15,10 +15,25 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v4
 
+      - name: Verify release version
+        shell: pwsh
+        run: |
+          $version = ([xml](Get-Content -LiteralPath Directory.Build.props -Raw)).Project.PropertyGroup.Version
+          if ($version -notmatch '^\d+\.\d+\.\d+$') { throw "Invalid version $version" }
+          if ($env:GITHUB_REF_TYPE -eq 'tag' -and $env:GITHUB_REF_NAME -ne "v$version") {
+            throw "Tag $env:GITHUB_REF_NAME does not match v$version"
+          }
+
       - name: Setup .NET
         uses: actions/setup-dotnet@v4
         with:
           dotnet-version: '10.0.x'
+
+      - name: Check profile drafts, connection, recovery and IP polling
+        run: dotnet run --project tests/ConnectionChecks.csproj -c Release
+
+      - name: Check window layouts and settings offline
+        run: dotnet run --project tests/UiChecks/UiChecks.csproj -c Release
 
       - name: Publish exe
         run: dotnet publish src/Pconnect.csproj -c Release -r win-x64 --self-contained true -p:PublishSingleFile=true -o dist
@@ -26,34 +41,53 @@ jobs:
       - name: Install Inno Setup
         run: choco install innosetup --yes --no-progress
 
-      - name: Build installer
-        shell: pwsh
-        run: '& "C:\Program Files (x86)\Inno Setup 6\ISCC.exe" installer\Pconnect.iss'
-
-      - name: Sign binaries (if certificate is provided)
+      - name: Sign application (if certificate is provided)
         shell: pwsh
         env:
           CERT_PFX: ${{ secrets.CERT_PFX }}
           CERT_PASSWORD: ${{ secrets.CERT_PASSWORD }}
         run: |
           if ($env:CERT_PFX) {
-            $bytes = [Convert]::FromBase64String($env:CERT_PFX)
-            [IO.File]::WriteAllBytes("cert.pfx", $bytes)
-            $signtool = Get-ChildItem "C:\Program Files (x86)\Windows Kits\10\bin\*\x64\signtool.exe" | Sort-Object FullName -Descending | Select-Object -First 1 -ExpandProperty FullName
-            if ($signtool) {
-              Get-ChildItem "dist" -Filter *.exe | ForEach-Object {
-                & $signtool sign /f cert.pfx /p $env:CERT_PASSWORD /fd SHA256 /tr http://timestamp.digicert.com /td SHA256 $_.FullName
-              }
-            }
+            $cert = Join-Path $env:RUNNER_TEMP 'Pconnect-signing.pfx'
+            [IO.File]::WriteAllBytes($cert, [Convert]::FromBase64String($env:CERT_PFX))
+            $tool = Get-ChildItem "C:\Program Files (x86)\Windows Kits\10\bin\*\x64\signtool.exe" | Sort-Object FullName -Descending | Select-Object -First 1 -ExpandProperty FullName
+            if (!$tool) { throw 'signtool.exe missing' }
+            & $tool sign /f $cert /p $env:CERT_PASSWORD /fd SHA256 /tr http://timestamp.digicert.com /td SHA256 dist/Pconnect.exe
+            if ($LASTEXITCODE) { exit $LASTEXITCODE }
+            "PCONNECT_SIGNTOOL=$tool" >> $env:GITHUB_ENV
           }
+
+      - name: Build installer
+        shell: pwsh
+        run: '& "C:\Program Files (x86)\Inno Setup 6\ISCC.exe" installer\Pconnect.iss'
+
+      - name: Sign installer
+        if: env.PCONNECT_SIGNTOOL != ''
+        shell: pwsh
+        env:
+          CERT_PASSWORD: ${{ secrets.CERT_PASSWORD }}
+        run: |
+          $cert = Join-Path $env:RUNNER_TEMP 'Pconnect-signing.pfx'
+          try {
+            $installer = Get-Item dist/Pconnect-Setup-*.exe
+            & $env:PCONNECT_SIGNTOOL sign /f $cert /p $env:CERT_PASSWORD /fd SHA256 /tr http://timestamp.digicert.com /td SHA256 $installer.FullName
+            if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          } finally { Remove-Item -LiteralPath $cert }
+
+      - name: Package portable app and verify release files
+        shell: pwsh
+        run: ./installer/Package.ps1
 
       - name: Upload artifacts
         uses: actions/upload-artifact@v4
         with:
           name: Pconnect
+          if-no-files-found: error
           path: |
             dist/Pconnect.exe
             dist/Pconnect-Setup-*.exe
+            dist/Pconnect-Portable-*.zip
+            dist/SHA256SUMS.txt
 
       - name: Create GitHub Release
         if: startsWith(github.ref, 'refs/tags/')
@@ -62,4 +96,8 @@ jobs:
           files: |
             dist/Pconnect.exe
             dist/Pconnect-Setup-*.exe
-          generate_release_notes: true
+            dist/Pconnect-Portable-*.zip
+            dist/SHA256SUMS.txt
+          name: Pconnect ${{ github.ref_name }}
+          body_path: RELEASE_NOTES.md
+          fail_on_unmatched_files: true

@@ -9,7 +9,6 @@
     <ImplicitUsings>disable</ImplicitUsings>
     <RootNamespace>Pconnect</RootNamespace>
     <AssemblyName>Pconnect</AssemblyName>
-    <Version>2.0.3</Version>
     <AssemblyTitle>Pconnect</AssemblyTitle>
     <Product>Pconnect</Product>
     <Description>Pconnect - universal VPN helper</Description>
@@ -24,6 +23,7 @@
   </PropertyGroup>
 
   <ItemGroup>
+    <EmbeddedResource Include="Interference.ps1" />
     <EmbeddedResource Include="Flags\**\*.png" />
     <EmbeddedResource Include="..\assets\Pconnect.png" LogicalName="Pconnect.Assets.Pconnect.png" />
   </ItemGroup>
